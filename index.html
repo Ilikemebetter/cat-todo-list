@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Todo</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: Noto Sans Thai (loopless, clean).
+     Each is one variable file that covers every weight. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("fonts/Inter.ttf"); }
+  @font-face { font-family: "Noto Sans Thai"; font-weight: 100 900; src: url("fonts/NotoSansThai.ttf"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: transparent;
+    font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+    color: var(--text);
+    user-select: none;
+    overflow: hidden; /* the window itself never scrolls (only the task list does), so no scrollbars on the page */
+  }
+
+  /* transparent margin so the card's shadow is not clipped by the window */
+  body { padding: 34px 10px 10px; position: relative; } /* the top 24px is where the cat walks */
+
+  .card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 12px 8px 16px;
+    -webkit-app-region: drag; /* drag the box by its header */
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.3px; }
+  header .count {
+    font-size: 12px; font-weight: 500; color: var(--muted);
+    background: var(--accent-soft); border-radius: 3px;
+    padding: 2px 7px; margin-left: 8px; vertical-align: 1px;
+  }
+  header .count:empty { display: none; }
+  header button {
+    -webkit-app-region: no-drag;
+    background: none; border: none; color: var(--muted);
+    font-size: 19px; line-height: 1; cursor: pointer;
+    width: 26px; height: 26px; border-radius: 4px;
+  }
+  header button:hover { background: var(--accent-soft); color: var(--text); }
+  header .btns { display: flex; gap: 2px; }
+  header button svg { width: 15px; height: 15px; display: block; margin: auto; }
+
+  /* compact mode: only the tasks to do, no input; the card wraps its content */
+  body.compact footer { display: none; }
+  body.compact .card { height: auto; max-height: 100%; }
+  body.compact ul { padding-bottom: 8px; }
+
+  ul { list-style: none; flex: 1; overflow-y: auto; padding: 2px 8px; }
+  ul::-webkit-scrollbar { width: 6px; }
+  ul::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+
+  li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 8px; border-radius: 4px; font-size: 14px;
+  }
+  li:hover { background: var(--hover); }
+
+  .check {
+    flex: none; width: 16px; height: 16px; border-radius: 3px;
+    border: 1.5px solid var(--muted); background: var(--card); cursor: pointer;
+    display: grid; place-items: center; transition: all .12s;
+  }
+  .check:hover { border-color: var(--accent); }
+  li.done .check { background: var(--accent); border-color: var(--accent); }
+  li.done .check::after {
+    content: ""; width: 4px; height: 8px; margin-top: -1px;
+    border: solid var(--on-accent); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+  }
+
+  .body { flex: 1; min-width: 0; }
+  .label { word-break: break-word; line-height: 1.4; cursor: text; }
+  li.done .label { color: var(--muted); text-decoration: line-through; }
+
+  .due { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .due.soon { color: var(--accent); font-weight: 500; }
+  .due.late { color: var(--late); font-weight: 500; }
+  li.done .due { color: var(--muted); }
+
+  .edit {
+    width: 100%; font: inherit; color: inherit; background: none;
+    border: none; border-bottom: 1.5px solid var(--accent); outline: none; user-select: text;
+  }
+
+  .del {
+    flex: none; background: none; border: none; color: var(--muted);
+    font-size: 16px; cursor: pointer; opacity: 0; width: 22px; height: 22px; border-radius: 4px;
+  }
+  li:hover .del { opacity: 1; }
+  .del:hover { color: var(--late); background: var(--accent-soft); }
+
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 40px 0; }
+
+  footer { padding: 8px 14px 12px; border-top: 1px solid var(--line); }
+  .add { display: flex; align-items: center; gap: 8px; }
+  .add .plus { color: var(--muted); font-size: 20px; line-height: 1; font-weight: 500; }
+  .add input[type="text"] {
+    flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--text);
+    background: none; border: none; outline: none; padding: 6px 0; user-select: text;
+  }
+  .add input[type="text"]::placeholder { color: var(--muted); }
+
+  .date-btn {
+    flex: none; display: flex; align-items: center; gap: 4px;
+    background: none; border: 1px solid transparent; border-radius: 4px;
+    color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 3px 7px;
+  }
+  .date-btn:hover { background: var(--accent-soft); color: var(--text); }
+  .date-btn.set { background: var(--accent-soft); color: var(--text); }
+  .date-btn svg { width: 15px; height: 15px; }
+  #date { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+
+  .clear {
+    display: none; margin-top: 4px; background: none; border: none;
+    font: inherit; color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .clear:hover { color: var(--text); }
+  .clear.show { display: inline; }
+
+  /* ---------- the cat (8-bit) ---------- */
+  #catTrack { position: absolute; top: 2px; left: 10px; right: 10px; height: 33px; pointer-events: none; }
+  #cat { position: absolute; left: 0; top: 0; width: 48px; height: 33px; pointer-events: auto; cursor: pointer; }
+  #cat .flip { width: 48px; height: 33px; }
+  #cat svg { display: block; overflow: visible; }
+  #cat .o, #cat .e { fill: #3a3350; }
+  #cat .f { fill: #fff6ea; }
+  #cat .d { fill: #e6d2b5; }
+  #cat .p { fill: #f4a6b8; }
+  #cat .frame { display: none; }
+
+  /* Everything below only runs while the cat is awake. A standing cat has no animation at all. */
+  #cat[data-state="stand"] .f-stand { display: inline; }
+  #cat[data-state="walk"] .f-walk1 { display: inline; animation: show1 .36s steps(1, end) infinite; }
+  #cat[data-state="walk"] .f-walk2 { display: inline; animation: show2 .36s steps(1, end) infinite; }
+  #cat[data-state="sleep"] .f-sleep { display: inline; }
+  #cat[data-state="sleep"] .zzz { opacity: 1; }
+  #cat.hop svg { animation: hop .3s steps(3, end); }
+
+  .zzz { position: absolute; left: 22px; top: 2px; font-family: monospace; font-size: 11px; font-weight: 700; color: var(--muted); opacity: 0; pointer-events: none; }
+  .bubble {
+    position: absolute; left: 52px; top: 4px; padding: 2px 7px; font-size: 11px; line-height: 1.3;
+    color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 3px;
+    opacity: 0; transition: opacity .15s; pointer-events: none; white-space: nowrap;
+  }
+  .bubble.left { left: auto; right: 52px; }
+  .bubble.show { opacity: 1; }
+
+  @keyframes show1 { 0% { visibility: visible; } 50% { visibility: hidden; } }
+  @keyframes show2 { 0% { visibility: hidden; } 50% { visibility: visible; } }
+  @keyframes hop { 40% { transform: translateY(-6px); } }
+</style>
+</head>
+<body>
+  <div id="catTrack" aria-hidden="true">
+    <div id="cat" data-state="stand" title="Click me">
+      <div class="bubble" id="bubble">meow</div>
+      <div class="zzz">z z</div>
+      <div class="flip" id="flip"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <header>
+      <div><h1 style="display:inline">Todo</h1><span class="count" id="count"></span></div>
+      <div class="btns">
+        <button id="calendar" title="Open calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+        </button>
+        <button id="matrix" title="Open matrix">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M3 12h18"/></svg>
+        </button>
+        <button id="toggle" title="Minimize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path id="chev" d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <button id="hide" title="Hide (Ctrl+Shift+T to show)">&times;</button>
+      </div>
+    </header>
+
+    <ul id="list"></ul>
+
+    <footer>
+      <div class="add">
+        <span class="plus">+</span>
+        <input id="input" type="text" placeholder="Add a task" autocomplete="off" maxlength="200">
+        <button class="date-btn" id="dateBtn" title="Set a deadline (optional)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          <span id="dateText"></span>
+        </button>
+        <input id="date" type="date" tabindex="-1">
+      </div>
+      <button class="clear" id="clear">Clear completed</button>
+    </footer>
+  </div>
+
+  <script src="theme.js"></script>
+  <script src="cat.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

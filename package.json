@@ -1,0 +1,16 @@
+{
+  "name": "todo-widget",
+  "version": "0.1.0",
+  "description": "A minimal always-on-top todo box for the desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "restart": "electron . --replace"
+  },
+  "devDependencies": {
+    "electron": "^41.10.7"
+  },
+  "dependencies": {
+    "node-ical": "^0.27.3"
+  }
+}

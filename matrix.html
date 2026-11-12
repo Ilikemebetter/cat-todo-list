@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Todo Planner</title>
+<link rel="stylesheet" href="tabs.css">
+<style>
+  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: Noto Sans Thai (loopless, clean).
+     Each is one variable file that covers every weight. */
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("fonts/Inter.ttf"); }
+  @font-face { font-family: "Noto Sans Thai"; font-weight: 100 900; src: url("fonts/NotoSansThai.ttf"); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--page); color: var(--text);
+    font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+    font-size: 14px; overflow: hidden;
+  }
+
+  .mx { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 12px 16px 16px; }
+
+  /* ---------- inbox ---------- */
+  .inbox {
+    width: 260px; flex: none; display: flex; flex-direction: column; gap: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+  }
+  h2 { font-size: 15px; font-weight: 600; }
+  h2 small, h3 small {
+    font-size: 12px; font-weight: 500; color: var(--muted); background: var(--accent-soft);
+    border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px;
+  }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* ---------- board ---------- */
+  .board { flex: 1; min-width: 0; display: grid; grid-template-columns: 22px 1fr 1fr; grid-template-rows: 22px 1fr 1fr; gap: 8px; }
+  .axis { display: contents; }
+  .axis span {
+    font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase;
+    display: grid; place-items: center;
+  }
+  .axis .y { writing-mode: vertical-rl; transform: rotate(180deg); }
+
+  .quad {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 6px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+    background: var(--card);
+    transition: box-shadow .12s, border-color .12s;
+  }
+  /* white and outlined while empty, a pastel tint once there is a task inside */
+  .quad.has { border-color: transparent; }
+  .quad.q1.has { background: var(--c1); }
+  .quad.q2.has { background: var(--c2); }
+  .quad.q3.has { background: var(--c3); }
+  .quad.q4.has { background: var(--c4); }
+  .quad.q1 { --qc: var(--c1d); } .quad.q2 { --qc: var(--c2d); } .quad.q3 { --qc: var(--c3d); } .quad.q4 { --qc: var(--c4d); }
+  .quad header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .quad h3 { font-size: 15px; font-weight: 600; }
+  .quad header span { font-size: 11px; color: var(--muted); }
+
+  /* the list inside each box is the drop target */
+  .dz { list-style: none; flex: 1; min-height: 0; overflow-y: auto; border-radius: 6px; padding: 2px; }
+  .dz::-webkit-scrollbar { width: 6px; }
+  .dz::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+  .dz.over { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--hover); }
+  .dz:empty::before, .dz.empty::before {
+    content: attr(data-empty); display: block; text-align: center; color: var(--muted); font-size: 12px; padding: 18px 8px;
+  }
+
+  /* ---------- task cards ---------- */
+  .card {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    padding: 8px 8px 8px 10px; background: var(--card); border: 1px solid var(--line);
+    border-left: 3px solid var(--qc, var(--line)); border-radius: 8px; cursor: grab;
+    
+  }
+  .card:hover { border-color: var(--text); border-left-color: var(--qc, var(--text)); }
+  .card.dragging { opacity: 0.4; }
+  .card:active { cursor: grabbing; }
+
+  .check {
+    flex: none; width: 16px; height: 16px; border-radius: 3px;
+    border: 1.5px solid var(--muted); background: var(--card); cursor: pointer;
+  }
+  .check:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .txt { flex: 1; min-width: 0; word-break: break-word; line-height: 1.35; user-select: none; }
+  .sub { display: block; font-size: 12px; color: var(--muted); }
+  .sub.soon { color: var(--text); font-weight: 600; }
+  .sub.late { color: var(--late); font-weight: 500; }
+  .del {
+    flex: none; background: none; border: none; color: var(--muted); font-size: 16px;
+    cursor: pointer; opacity: 0; width: 22px; height: 22px; border-radius: 4px;
+  }
+  .card:hover .del { opacity: 1; }
+  .del:hover { color: var(--late); background: var(--accent-soft); }
+
+  /* ---------- add boxes ---------- */
+  .add { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .add span { color: var(--muted); font-size: 18px; line-height: 1; }
+  .add input {
+    flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--text);
+    background: none; border: none; outline: none; padding: 4px 0;
+  }
+  .add input::placeholder { color: var(--muted); }
+</style>
+</head>
+<body>
+  <nav class="tabs">
+    <a href="calendar.html">Calendar</a>
+    <a href="matrix.html" class="on">Matrix</a>
+    <button id="openWidget" title="Show the small todo box">Todo list</button>
+  </nav>
+
+  <div class="mx">
+    <aside class="inbox">
+      <h2>Inbox<small id="inboxCount">0</small></h2>
+      <p class="hint">Your tasks without a box yet. Drag a card into the matrix.</p>
+      <ul class="dz" id="inbox" data-q="" data-empty="Everything is sorted"></ul>
+      <div class="add"><span>+</span><input id="addInbox" type="text" placeholder="Add a task" autocomplete="off" maxlength="200"></div>
+    </aside>
+
+    <main class="board">
+      <div></div>
+      <div class="axis"><span>Urgent</span></div>
+      <div class="axis"><span>Not urgent</span></div>
+
+      <div class="axis"><span class="y">Important</span></div>
+      <section class="quad q1" data-q="q1">
+        <header><h3>Do first<small id="c-q1">0</small></h3><span>Urgent · Important</span></header>
+        <ul class="dz" data-q="q1" data-empty="Drop tasks here"></ul>
+        <div class="add"><span>+</span><input class="qadd" data-q="q1" type="text" placeholder="Add here" autocomplete="off" maxlength="200"></div>
+      </section>
+      <section class="quad q2" data-q="q2">
+        <header><h3>Schedule<small id="c-q2">0</small></h3><span>Not urgent · Important</span></header>
+        <ul class="dz" data-q="q2" data-empty="Drop tasks here"></ul>
+        <div class="add"><span>+</span><input class="qadd" data-q="q2" type="text" placeholder="Add here" autocomplete="off" maxlength="200"></div>
+      </section>
+
+      <div class="axis"><span class="y">Not important</span></div>
+      <section class="quad q3" data-q="q3">
+        <header><h3>Delegate<small id="c-q3">0</small></h3><span>Urgent · Not important</span></header>
+        <ul class="dz" data-q="q3" data-empty="Drop tasks here"></ul>
+        <div class="add"><span>+</span><input class="qadd" data-q="q3" type="text" placeholder="Add here" autocomplete="off" maxlength="200"></div>
+      </section>
+      <section class="quad q4" data-q="q4">
+        <header><h3>Eliminate<small id="c-q4">0</small></h3><span>Not urgent · Not important</span></header>
+        <ul class="dz" data-q="q4" data-empty="Drop tasks here"></ul>
+        <div class="add"><span>+</span><input class="qadd" data-q="q4" type="text" placeholder="Add here" autocomplete="off" maxlength="200"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="matrix.js"></script>
+</body>
+</html>

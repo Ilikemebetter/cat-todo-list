@@ -1,0 +1,81 @@
+/* Colour themes, shared by the widget and the calendar.
+   Pick one from the tray menu (Theme). Edit the values below to make your own. */
+
+:root,
+html[data-theme="sky"] {
+  --card: rgba(243, 249, 255, 0.97);   /* box / panel background */
+  --page: #e7f1fc;                      /* calendar window background */
+  --text: #2b3d55;
+  --muted: #8ba2bb;
+  --line: #d4e4f6;
+  --accent: #6fa8e0;                    /* ticks, today, selected day */
+  --on-accent: #ffffff;                 /* text on top of the accent */
+  --accent-soft: #deecfa;
+  --hover: #e9f3fd;
+  --late: #e0524f;
+}
+
+html[data-theme="mint"] {
+  --card: rgba(242, 252, 247, 0.97);
+  --page: #e2f5ec;
+  --text: #29493d;
+  --muted: #88b4a2;
+  --line: #cfe9dc;
+  --accent: #5fbf9a;
+  --on-accent: #ffffff;
+  --accent-soft: #d6f0e4;
+  --hover: #e5f7ee;
+  --late: #e0524f;
+}
+
+html[data-theme="lavender"] {
+  --card: rgba(249, 245, 255, 0.97);
+  --page: #eee8fb;
+  --text: #3b3456;
+  --muted: #a298c0;
+  --line: #e1d9f3;
+  --accent: #a08be0;
+  --on-accent: #ffffff;
+  --accent-soft: #e8e0f8;
+  --hover: #f1ecfc;
+  --late: #e0524f;
+}
+
+html[data-theme="peach"] {
+  --card: rgba(255, 248, 242, 0.97);
+  --page: #ffeee3;
+  --text: #594133;
+  --muted: #c2a495;
+  --line: #f6dccb;
+  --accent: #f0a077;
+  --on-accent: #ffffff;
+  --accent-soft: #fde6d6;
+  --hover: #fff0e7;
+  --late: #d9453f;
+}
+
+html[data-theme="pink"] {
+  --card: rgba(255, 245, 249, 0.97);
+  --page: #ffe9f1;
+  --text: #5b3b49;
+  --muted: #c19aaa;
+  --line: #f6d3df;
+  --accent: #f08cb0;
+  --on-accent: #ffffff;
+  --accent-soft: #fde1ea;
+  --hover: #fff0f5;
+  --late: #d9453f;
+}
+
+html[data-theme="white"] {
+  --card: rgba(255, 255, 255, 0.97);
+  --page: #f6f6f7;
+  --text: #1c1c1e;
+  --muted: #9a9aa1;
+  --line: #e7e7ea;
+  --accent: #1c1c1e;
+  --on-accent: #ffffff;
+  --accent-soft: #f2f2f4;
+  --hover: #f6f6f7;
+  --late: #d92d20;
+}
