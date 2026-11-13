@@ -5,6 +5,7 @@ const clearEl = document.getElementById('clear');
 const dateEl = document.getElementById('date');
 const dateBtn = document.getElementById('dateBtn');
 const dateText = document.getElementById('dateText');
+const chipsEl = document.getElementById('chips');
 
 // Completed tasks are deleted automatically this many days after
 // they were finished (or after their deadline, if they have one).
@@ -18,10 +19,12 @@ const chev = document.getElementById('chev');
 let todos = [];
 let compact = false; // compact = only the tasks to do, no input box
 let pendingDeadline = ''; // deadline chosen for the task being typed, 'YYYY-MM-DD' or ''
+let enterId = null; // the task that was just added: it slides in
 
 const save = () => window.api.save(todos);
 
 // ---------- dates ----------
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const parseDay = s => new Date(s + 'T00:00:00'); // local midnight
 const today = () => {
   const d = new Date();
@@ -80,16 +83,13 @@ function render() {
   for (const t of sorted) {
     const li = document.createElement('li');
     if (t.done) li.classList.add('done');
+    window.catdoit.colorize(li, t); // deadline stripe + matrix-box tint
+    if (t.id === enterId) li.classList.add('enter');
 
     const check = document.createElement('button');
     check.className = 'check';
     check.title = t.done ? 'Mark as not done' : 'Mark as done';
-    check.onclick = () => {
-      t.done = !t.done;
-      t.doneAt = t.done ? Date.now() : null;
-      save();
-      render();
-    };
+    check.onclick = () => window.catdoit.toggleDone(t, li, check, save, render);
 
     const body = document.createElement('div');
     body.className = 'body';
@@ -123,6 +123,7 @@ function render() {
     listEl.appendChild(li);
   }
 
+  enterId = null;
   const left = todos.filter(t => !t.done).length;
   countEl.textContent = left ? left + ' left' : '';
   clearEl.classList.toggle('show', todos.some(t => t.done));
@@ -181,13 +182,25 @@ function setPendingDeadline(v) {
   dateText.textContent = pendingDeadline ? fmt(pendingDeadline) : '';
   dateBtn.classList.toggle('set', !!pendingDeadline);
   dateBtn.title = pendingDeadline ? 'Click to change, double-click to remove' : 'Set a deadline (optional)';
+  syncChips();
+}
+
+// quick deadline buttons: they appear once something is typed (or a date is chosen) and highlight the active one
+function syncChips() {
+  chipsEl.hidden = compact || (!inputEl.value.trim() && !pendingDeadline);
+  for (const b of chipsEl.querySelectorAll('button')) {
+    const d = new Date();
+    d.setDate(d.getDate() + Number(b.dataset.d));
+    b.classList.toggle('on', dayKey(d) === pendingDeadline);
+  }
 }
 
 function addTodo(text) {
   const v = text.trim();
   if (!v) return;
+  enterId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   todos.push({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    id: enterId,
     text: v,
     done: false,
     doneAt: null,
@@ -197,14 +210,25 @@ function addTodo(text) {
   save();
   render();
   listEl.scrollTop = 0;
+  if (window.catHop) window.catHop(); // the cat hops to welcome it
 }
 
 inputEl.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     addTodo(inputEl.value);
     inputEl.value = '';
+    syncChips();
   }
 });
+inputEl.addEventListener('input', syncChips);
+chipsEl.onclick = e => {
+  const b = e.target.closest('button[data-d]');
+  if (!b) return;
+  const d = new Date();
+  d.setDate(d.getDate() + Number(b.dataset.d));
+  setPendingDeadline(pendingDeadline === dayKey(d) ? '' : dayKey(d)); // click again to remove
+  inputEl.focus();
+};
 
 dateBtn.onclick = () => dateEl.showPicker();
 dateBtn.ondblclick = () => setPendingDeadline('');
@@ -228,6 +252,10 @@ window.api.onTodosChanged(list => {
   render();
 });
 document.getElementById('hide').onclick = () => window.api.hide();
+
+// the cat's reaction when a task is finished (from any window)
+window.api.onCheer(() => window.catCheer && window.catCheer());
+
 window.api.onFocusInput(() => {
   // the app can stay open for weeks, so clean up and refresh labels every time it is shown
   if (purgeOld()) save();

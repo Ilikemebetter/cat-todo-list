@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 
 let todos = [];
 let draggingId = null;
+let landedId = null; // the card that was just dropped: it pops into place
 
 const save = () => window.api.save(todos);
 
@@ -34,16 +35,13 @@ function makeCard(t) {
   li.className = 'card';
   li.draggable = true;
   li.dataset.id = t.id;
+  window.catdoit.colorize(li, t, { stripe: false, tint: false }); // only sets the urgency colour; the card draws its own stripe
+  if (t.id === landedId) li.classList.add('enter');
 
   const check = document.createElement('button');
   check.className = 'check';
   check.title = 'Mark as done';
-  check.onclick = () => {
-    t.done = true;
-    t.doneAt = Date.now();
-    save();
-    render();
-  };
+  check.onclick = () => window.catdoit.toggleDone(t, li, check, save, render);
 
   const txt = document.createElement('div');
   txt.className = 'txt';
@@ -95,6 +93,7 @@ function render() {
     $('c-' + q).textContent = items.length;
     document.querySelector('.quad[data-q="' + q + '"]').classList.toggle('has', items.length > 0);
   }
+  landedId = null;
 }
 
 // ---------- drag and drop ----------
@@ -142,6 +141,7 @@ document.addEventListener('drop', e => {
   const task = todos.find(t => t.id === draggingId);
   if (task) {
     task.quadrant = zone.dataset.q || null; // the inbox has data-q="" which means "no box"
+    landedId = task.id;
     save();
   }
   draggingId = null;

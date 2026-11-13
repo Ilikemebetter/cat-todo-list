@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
   openCalendar: () => ipcRenderer.send('win:calendar'),
   openMatrix: () => ipcRenderer.send('win:matrix'),
   openWidget: () => ipcRenderer.send('win:widget'),
+  // the cat's cheer when a task is finished in any window
+  onCheer: cb => ipcRenderer.on('cheer', () => cb()),
   onFocusInput: cb => ipcRenderer.on('focus-input', cb),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   onSettingsChanged: cb => ipcRenderer.on('settings:changed', (_e, s) => cb(s)),

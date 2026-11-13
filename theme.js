@@ -2,7 +2,7 @@
 function applySettings(s) {
   s = s || {};
   window.currentSettings = s; // scripts that load later (cat.js) read this
-  document.documentElement.dataset.theme = s.theme || 'sky';
+  document.documentElement.dataset.theme = s.theme || 'cream';
   window.dispatchEvent(new CustomEvent('settings', { detail: s }));
 }
 

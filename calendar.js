@@ -9,6 +9,8 @@ let byDay = new Map(); // 'YYYY-MM-DD' -> events on that day
 let notes = {}; // 'YYYY-MM-DD' -> text
 let viewMonth = firstOfMonth(new Date()); // the month on screen
 let selected = dayKey(new Date()); // the day shown in the side panel, 'YYYY-MM-DD'
+let dragId = null; // the task being dragged onto a day
+let landedId = null; // the task that was just dropped: it pops into place
 
 // ---------- dates ----------
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -105,6 +107,11 @@ function renderGrid() {
     for (const t of list) {
       const chip = document.createElement('div');
       chip.className = 'chip' + (t.done ? ' done' : key < today ? ' late' : '');
+      window.catdoit.colorize(chip, t); // deadline stripe + matrix-box tint
+      if (t.id === landedId) chip.classList.add('enter');
+      chip.draggable = true; // drag it onto another day to move its deadline
+      chip.ondragstart = e => startDrag(e, t.id);
+      chip.ondragend = endDrag;
       if (t.time) {
         const b = document.createElement('b');
         b.textContent = t.time;
@@ -122,6 +129,22 @@ function renderGrid() {
       cell.appendChild(more);
     }
 
+    // drop a dragged task here to move its deadline to this day
+    cell.ondragover = e => {
+      if (!dragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      cell.classList.add('drop');
+    };
+    cell.ondragleave = e => {
+      if (!cell.contains(e.relatedTarget)) cell.classList.remove('drop');
+    };
+    cell.ondrop = e => {
+      if (!dragId) return;
+      e.preventDefault();
+      moveTask(dragId, key);
+    };
+
     cell.onclick = () => {
       selected = key;
       if (d.getMonth() !== viewMonth.getMonth()) viewMonth = firstOfMonth(d);
@@ -135,21 +158,21 @@ function renderGrid() {
 function taskRow(t, opts = {}) {
   const li = document.createElement('li');
   if (t.done) li.classList.add('done');
+  window.catdoit.colorize(li, t); // deadline stripe + matrix-box tint
+  if (t.id === landedId) li.classList.add('enter');
+  li.draggable = true; // drag it onto a day in the calendar to move its deadline
+  li.ondragstart = e => startDrag(e, t.id);
+  li.ondragend = endDrag;
 
   const check = document.createElement('button');
   check.className = 'check';
   check.title = t.done ? 'Mark as not done' : 'Mark as done';
-  check.onclick = () => {
-    t.done = !t.done;
-    t.doneAt = t.done ? Date.now() : null;
-    save();
-    render();
-  };
+  check.onclick = () => window.catdoit.toggleDone(t, li, check, save, render);
 
   const txt = document.createElement('div');
   txt.className = 'txt';
   txt.textContent = t.text;
-  txt.title = 'Double-click to edit';
+  txt.title = 'Double-click to edit, or drag onto a day to move it';
   txt.ondblclick = () => startEdit(t, li);
   const subText = [opts.sub, t.time].filter(Boolean).join(' · ');
   if (subText) {
@@ -190,6 +213,31 @@ function taskRow(t, opts = {}) {
   return li;
 }
 
+// ---------- drag a task onto a day ----------
+function startDrag(e, id) {
+  dragId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', id);
+  e.currentTarget.classList.add('dragging');
+}
+
+function endDrag() {
+  dragId = null;
+  document.querySelectorAll('.drop, .dragging').forEach(el => el.classList.remove('drop', 'dragging'));
+}
+
+function moveTask(id, key) {
+  const t = todos.find(x => x.id === id);
+  if (t && t.deadline !== key) {
+    t.deadline = key;
+    save();
+    selected = key;
+    landedId = id; // it pops into place on the new day
+  }
+  endDrag();
+  render();
+}
+
 // turns one row into a small form: text, date (empty = no deadline) and an optional time
 function startEdit(t, li) {
   const field = (type, cls, value, title) => {
@@ -228,6 +276,7 @@ function startEdit(t, li) {
   row.append(date, time, button('Save', 'go solid', true), button('Cancel', 'go', false));
 
   li.className = 'editing';
+  li.draggable = false; // so selecting text in the form does not start a drag
   li.innerHTML = '';
   li.append(text, row);
   li.onkeydown = e => {
@@ -351,6 +400,7 @@ $('note').addEventListener('blur', flushNote);
 function render() {
   renderGrid();
   renderSide();
+  landedId = null;
 }
 
 // ---------- controls ----------

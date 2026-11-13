@@ -3,19 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
-<title>Todo Planner</title>
+<title>catdoit</title>
 <link rel="stylesheet" href="tabs.css">
+<link rel="stylesheet" href="colors.css">
 <style>
-  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: Noto Sans Thai (loopless, clean).
-     Each is one variable file that covers every weight. */
+  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: IBM Plex Sans Thai (clean, loopless). Inter is one variable file; IBM Plex Sans Thai ships three weights so the app works offline. */
   @font-face { font-family: "Inter"; font-weight: 100 900; src: url("fonts/Inter.ttf"); }
-  @font-face { font-family: "Noto Sans Thai"; font-weight: 100 900; src: url("fonts/NotoSansThai.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; src: url("fonts/IBMPlexSansThai-Regular.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 500; src: url("fonts/IBMPlexSansThai-Medium.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; src: url("fonts/IBMPlexSansThai-SemiBold.ttf"); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
     background: var(--page);
     color: var(--text);
-    font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+    font-family: "Inter", "IBM Plex Sans Thai", system-ui, "Leelawadee UI", sans-serif;
     font-size: 14px;
     overflow: hidden;
     display: flex; flex-direction: column;
@@ -47,6 +49,13 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 4px 5px; background: var(--card);
   }
   .cell:hover { background: var(--hover); }
+  /* small interactions: they only run while you hover or drag */
+  .cell { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .cell:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(58, 51, 80, 0.1); }
+  .cell.drop { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--hover); }
+  .dragging { opacity: 0.4; }
+  li[draggable="true"], .chip[draggable="true"] { cursor: grab; }
+  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } .cell:hover { transform: none; } }
   .cell.has { background: var(--c3); border-color: transparent; }
   .cell.has.late { background: var(--c1); }
   .cell.has.alldone { background: var(--c2); }
@@ -260,6 +269,7 @@
     <div class="row end"><button id="closeSettings">Close</button></div>
   </dialog>
 
+  <script src="shared.js"></script>
   <script src="calendar.js"></script>
 </body>
 </html>

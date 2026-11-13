@@ -3,19 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
-<title>Todo</title>
+<title>catdoit</title>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="colors.css">
 <style>
-  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: Noto Sans Thai (loopless, clean).
-     Each is one variable file that covers every weight. */
+  /* English: Inter, the closest free font to the iPhone's San Francisco. Thai: IBM Plex Sans Thai (clean, loopless). Inter is one variable file; IBM Plex Sans Thai ships three weights so the app works offline. */
   @font-face { font-family: "Inter"; font-weight: 100 900; src: url("fonts/Inter.ttf"); }
-  @font-face { font-family: "Noto Sans Thai"; font-weight: 100 900; src: url("fonts/NotoSansThai.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; src: url("fonts/IBMPlexSansThai-Regular.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 500; src: url("fonts/IBMPlexSansThai-Medium.ttf"); }
+  @font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; src: url("fonts/IBMPlexSansThai-SemiBold.ttf"); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body {
     height: 100%;
     background: transparent;
-    font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+    font-family: "Inter", "IBM Plex Sans Thai", system-ui, "Leelawadee UI", sans-serif;
     color: var(--text);
     user-select: none;
     overflow: hidden; /* the window itself never scrolls (only the task list does), so no scrollbars on the page */
@@ -118,6 +120,17 @@
   }
   .add input[type="text"]::placeholder { color: var(--muted); }
 
+  /* quick deadline buttons under the input */
+  .chips { display: flex; gap: 6px; padding: 2px 0 4px 28px; animation: rowIn 0.18s ease-out; }
+  .chips[hidden] { display: none; }
+  .chips button {
+    font: inherit; font-size: 12px; color: var(--muted); background: none; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .chips button:hover { color: var(--text); border-color: var(--accent); }
+  .chips button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
   .date-btn {
     flex: none; display: flex; align-items: center; gap: 4px;
     background: none; border: 1px solid transparent; border-radius: 4px;
@@ -206,10 +219,16 @@
         </button>
         <input id="date" type="date" tabindex="-1">
       </div>
+      <div class="chips" id="chips" hidden>
+        <button type="button" data-d="0">Today</button>
+        <button type="button" data-d="1">Tomorrow</button>
+        <button type="button" data-d="7">Next week</button>
+      </div>
       <button class="clear" id="clear">Clear completed</button>
     </footer>
   </div>
 
+  <script src="shared.js"></script>
   <script src="theme.js"></script>
   <script src="cat.js"></script>
   <script src="renderer.js"></script>

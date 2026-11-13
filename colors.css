@@ -1,0 +1,49 @@
+/* Colours shared by the widget, the calendar and the matrix page.
+   - urgency: a coloured stripe on the left of a task, chosen from its deadline (see shared.js)
+   - quadrant: a pastel tint behind a task that was placed in a matrix box */
+:root {
+  --u-late: #e8776d;
+  --u-today: #f0a05a;
+  --u-tomorrow: #e6c24a;
+  --u-soon: #6fbf93;
+  --u-later: #8ab4e6;
+  --u-done: #cfcfcf;
+  --q1: #ffe4e1; /* do first */
+  --q2: #def3e3; /* schedule */
+  --q3: #fff0d4; /* delegate */
+  --q4: #ebe8f7; /* eliminate */
+}
+
+.u-late { --stripe: var(--u-late); }
+.u-today { --stripe: var(--u-today); }
+.u-tomorrow { --stripe: var(--u-tomorrow); }
+.u-soon { --stripe: var(--u-soon); }
+.u-later { --stripe: var(--u-later); }
+.u-done { --stripe: var(--u-done); }
+
+/* !important so the stripe wins over each page's own border rules (e.g. the calendar chips) */
+.stripe { border-left: 3px solid var(--stripe, transparent) !important; }
+
+/* ---------- small interactions: they only run when you click, hover or drop something ---------- */
+.lift { transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.3s ease; }
+.lift:hover { transform: translateX(2px); }
+.enter { animation: rowIn 0.22s ease-out; }
+.just { opacity: 0.55; }
+.just .check { animation: tick 0.3s ease-out; }
+.burst-dot {
+  position: fixed; z-index: 99; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  pointer-events: none; animation: burst 0.6s ease-out forwards;
+}
+@keyframes burst { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes tick { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .lift, .enter, .just .check, .burst-dot { animation: none; transition: none; }
+  .lift:hover { transform: none; }
+}
+
+.tint[data-q="q1"] { background: var(--q1); }
+.tint[data-q="q2"] { background: var(--q2); }
+.tint[data-q="q3"] { background: var(--q3); }
+.tint[data-q="q4"] { background: var(--q4); }
+.tint[data-q]:hover { filter: brightness(0.97); }

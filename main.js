@@ -17,7 +17,11 @@ let calWin = null;
 let tray = null;
 
 // Windows needs an app id, otherwise notifications may not show up properly
-app.setAppUserModelId('todo-widget');
+app.setAppUserModelId('catdoit');
+
+// The data folder keeps its original name on purpose. Electron derives the folder from the app name, and the Google
+// calendar link is encrypted with a key stored inside that folder, so a new folder would lose the link and the history.
+app.setPath('userData', path.join(app.getPath('appData'), 'todo-widget'));
 
 // ---------- storage (one JSON file in the user's app-data folder) ----------
 // Saving is crash-safe and a daily backup (newest 7 kept) sits in the "backups" folder next to it: see store.js.
@@ -40,6 +44,7 @@ const writeData = data => getStore().write(data);
 
 // ---------- settings (theme, cat, always on top) ----------
 const THEMES = [
+  ['cream', 'Cream'],
   ['sky', 'Sky blue'],
   ['mint', 'Mint'],
   ['lavender', 'Lavender'],
@@ -50,7 +55,7 @@ const THEMES = [
 
 function getSettings() {
   const s = readData().settings || {};
-  return { theme: s.theme || 'sky', cat: s.cat !== false, alwaysOnTop: !!s.alwaysOnTop };
+  return { theme: s.theme || 'cream', cat: s.cat !== false, alwaysOnTop: !!s.alwaysOnTop };
 }
 
 function updateSettings(patch) {
@@ -152,8 +157,8 @@ function openCalendar(page) {
     height: 700,
     minWidth: 780,
     minHeight: 560,
-    title: 'Todo Planner',
-    backgroundColor: '#fff4f8',
+    title: 'catdoit',
+    backgroundColor: '#f8f1e6', // shown for a moment before the page paints; matches the page's cream
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
@@ -223,7 +228,7 @@ function checkReminders() {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
-  tray.setToolTip('Todo');
+  tray.setToolTip('catdoit');
   tray.on('click', toggleWindow);
 
   tray.setContextMenu(
@@ -298,13 +303,19 @@ function boot() {
     ipcMain.handle('settings:get', () => getSettings());
     ipcMain.handle('todos:load', () => readData().todos || []);
     ipcMain.handle('todos:save', (event, todos) => {
+      if (!Array.isArray(todos)) return;
       const data = readData();
+      // tasks that were not done before and are now: this is the one place that sees every window's changes
+      const before = new Map((data.todos || []).map(t => [t.id, t]));
+      const finished = todos.some(t => t.done && !(before.get(t.id) || {}).done);
       data.todos = todos;
+      delete data.stats; // left over from a removed streak feature
       writeData(data);
       // keep the widget and the calendar in step with each other
       for (const w of BrowserWindow.getAllWindows()) {
         if (w.webContents !== event.sender) w.webContents.send('todos:changed', todos);
       }
+      if (finished && win) win.webContents.send('cheer'); // the cat celebrates, whichever window ticked the task
     });
     gcal.register({ ipcMain, BrowserWindow, readData, writeData, notify });
     ipcMain.on('win:hide', () => win && win.hide());

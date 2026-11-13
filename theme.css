@@ -2,6 +2,19 @@
    Pick one from the tray menu (Theme). Edit the values below to make your own. */
 
 :root,
+html[data-theme="cream"] {
+  --card: rgba(255, 250, 243, 0.97);   /* box / panel background: warm cream, like the cat's fur */
+  --page: #f3e6dc;
+  --text: #3a3350;                      /* the plum of the cat's outline */
+  --muted: #8a8299;
+  --line: #eee3d4;
+  --accent: #3a3350;
+  --on-accent: #ffffff;
+  --accent-soft: #f6ecdf;
+  --hover: #fbf3e8;
+  --late: #d9453f;
+}
+
 html[data-theme="sky"] {
   --card: rgba(243, 249, 255, 0.97);   /* box / panel background */
   --page: #e7f1fc;                      /* calendar window background */

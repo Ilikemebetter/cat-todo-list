@@ -1,16 +1,55 @@
 {
-  "name": "todo-widget",
+  "name": "catdoit",
   "version": "0.1.0",
   "description": "A minimal always-on-top todo box for the desktop",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "restart": "electron . --replace"
+    "restart": "electron . --replace",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "icon": "node tools/make-icon.js",
+    "test": "node --test"
   },
   "devDependencies": {
-    "electron": "^41.10.7"
+    "electron": "^41.10.7",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "node-ical": "^0.27.3"
+  },
+  "author": "Ilikemebetter",
+  "build": {
+    "appId": "catdoit",
+    "productName": "catdoit",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "fonts/**",
+      "icon.png",
+      "package.json",
+      "*.svg"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "catdoit"
+    }
   }
 }

@@ -191,6 +191,17 @@
 
   window.addEventListener('resize', () => place(Math.min(x, room()), 0));
 
+  // a task was finished (in any window): hop and say something. Costs nothing while idle.
+  window.catHop = () => {
+    if (shown && !document.hidden) hop(); // a new task was added
+  };
+  const CHEERS = ['nya!', 'good job!', 'purr~', 'yay!'];
+  window.catCheer = () => {
+    if (!shown || document.hidden) return;
+    hop();
+    say(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+  };
+
   // theme.js tells us whether the cat is switched on in the tray menu
   function applyCat(settings) {
     const on = settings.cat !== false;

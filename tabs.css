@@ -1,14 +1,22 @@
-/* Shared look for the Calendar and Matrix pages: black and white, rounded, colour only where there is something to show.
-   (The small desktop widget keeps its own pastel themes in theme.css.) */
+/* Shared look for the Calendar and Matrix pages: cream panels on faint paw prints, rounded, colour only where there is
+   something to show. (The small desktop widget has its own selectable themes in theme.css.) */
 :root {
-  --page: #ffffff; --card: #ffffff; --text: #111111; --muted: #8a8a8a; --line: #e4e4e4;
-  --accent: #111111; --on-accent: #ffffff; --accent-soft: #f2f2f2; --hover: #f7f7f7; --late: #d9534f;
+  /* the page is a pale warm cream with faint cat paw prints: one small tile, repeated. A static image painted once,
+     so it costs nothing while the window is open. Panels on top are cream and a little see-through. */
+  --page: url("paws.svg") 0 0 / 42px 42px repeat #f8f1e6;
+  --card: #fffaf3; --text: #3a3350; --muted: #8a8299; --line: #eee3d4;
+  --accent: #3a3350; --on-accent: #ffffff; --accent-soft: #f6ecdf; --hover: #fbf3e8; --late: #d9453f;
   /* pastel colours that appear when there is a task or event */
   --c1: #ffe4e1; --c1d: #e8776d;   /* do first */
   --c2: #def3e3; --c2d: #55a876;   /* schedule */
   --c3: #fff0d4; --c3d: #dc9f35;   /* delegate */
   --c4: #ebe8f7; --c4d: #8b82c6;   /* eliminate */
 }
+
+/* the cream panels float a little above the background */
+.cal, .side, .inbox, .quad { box-shadow: 0 6px 22px rgba(58, 51, 80, 0.07); }
+/* slightly see-through, so the paw prints show faintly around and through the panels (no blur: that would cost GPU time) */
+body .cal, body .side, body .inbox, body .quad { background: rgba(255, 250, 243, 0.78); }
 
 .tabs { display: flex; gap: 6px; padding: 14px 16px 0; }
 .tabs a {
